@@ -9,8 +9,14 @@ function App() {
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
 
+  // Backend URL
+  // Local: http://localhost:5000
+  // Vercel: use VITE_API_URL from Environment Variables
+  const API_URL =
+    import.meta.env.VITE_API_URL || "http://localhost:5000";
+
   // ==========================
-  // IMPORT EXCEL FILE
+  // IMPORT EXCEL
   // ==========================
   const handleFile = (event) => {
     const file = event.target.files[0];
@@ -35,13 +41,11 @@ function App() {
           defval: "",
         });
 
-        // Read email addresses from Column A
+        // Read emails from Column A
         const emails = rows
           .map((row) => String(row[0]).trim())
-          .filter(
-            (email) =>
-              email &&
-              /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+          .filter((email) =>
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
           );
 
         // Remove duplicate emails
@@ -92,28 +96,29 @@ function App() {
     try {
       setSending(true);
 
-      console.log("Sending data:", {
-        subject,
-        body,
-        recipients,
-      });
+      const sendData = {
+        subject: subject.trim(),
+        body: body.trim(),
+        recipients: recipients,
+      };
+
+      console.log("Sending data:", sendData);
+      console.log("Backend URL:", API_URL);
 
       const response = await axios.post(
-        "http://localhost:5000/sendmail",
-        {
-          subject: subject,
-          body: body,
-          recipients: recipients,
-        }
+        `${API_URL}/sendmail`,
+        sendData
       );
 
       console.log("Backend Response:", response.data);
 
       setMessage(
-        `✅ ${response.data.message || "Email sent successfully!"}`
+        `✅ ${
+          response.data.message || "Email sent successfully!"
+        }`
       );
 
-      // Clear form after successful sending
+      // Clear form
       setSubject("");
       setBody("");
       setRecipients([]);
@@ -129,7 +134,7 @@ function App() {
         );
       } else {
         setMessage(
-          "❌ Backend server is not running. Please start Server.js."
+          "❌ Backend server is not running or cannot be reached."
         );
       }
     } finally {
@@ -140,7 +145,7 @@ function App() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
 
-      {/* ================= HEADER ================= */}
+      {/* HEADER */}
       <header className="bg-white border-b shadow-sm">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
 
@@ -169,12 +174,12 @@ function App() {
         </div>
       </header>
 
-      {/* ================= MAIN ================= */}
+      {/* MAIN */}
       <main className="max-w-6xl mx-auto px-6 py-8">
 
         <div className="grid grid-cols-1 md:grid-cols-[190px_1fr] gap-6">
 
-          {/* ================= SIDEBAR ================= */}
+          {/* SIDEBAR */}
           <aside className="bg-white rounded-xl border shadow-sm p-4 h-fit">
 
             <p className="text-xs font-semibold text-gray-400 mb-3">
@@ -199,7 +204,7 @@ function App() {
 
           </aside>
 
-          {/* ================= EMAIL FORM ================= */}
+          {/* EMAIL FORM */}
           <section>
 
             <h2 className="text-2xl font-bold text-gray-800">
@@ -246,7 +251,8 @@ function App() {
               <div className="border border-gray-300 rounded-lg p-4">
 
                 <p className="text-sm text-gray-500 mb-4">
-                  Upload an Excel file containing recipient email addresses.
+                  Upload an Excel file containing recipient email
+                  addresses.
                 </p>
 
                 <div className="flex items-center gap-3">
