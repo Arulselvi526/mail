@@ -9,7 +9,10 @@ app.use(cors());
 app.use(express.json());
 
 app.get("/", (req, res) => {
-  res.send("Bulk Mail Backend is running!");
+  res.json({
+    success: true,
+    message: "Bulk Mail Backend is running!"
+  });
 });
 
 app.post("/sendmail", async (req, res) => {
@@ -25,13 +28,22 @@ app.post("/sendmail", async (req, res) => {
 
     if (!subject || !body) {
       return res.status(400).json({
-        message: "Subject and body are required",
+        success: false,
+        message: "Subject and body are required"
       });
     }
 
     if (!recipients || recipients.length === 0) {
       return res.status(400).json({
-        message: "No recipients found",
+        success: false,
+        message: "No recipients found"
+      });
+    }
+
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      return res.status(500).json({
+        success: false,
+        message: "Email environment variables are missing"
       });
     }
 
@@ -39,11 +51,9 @@ app.post("/sendmail", async (req, res) => {
       service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
+        pass: process.env.EMAIL_PASS
+      }
     });
-
-    console.log("Checking Gmail connection...");
 
     await transporter.verify();
 
@@ -53,32 +63,34 @@ app.post("/sendmail", async (req, res) => {
       from: process.env.EMAIL_USER,
       to: recipients.join(","),
       subject: subject,
-      text: body,
+      text: body
     });
 
     console.log("EMAIL SENT:", info.messageId);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: `Email sent successfully to ${recipients.length} recipients.`,
+      message: `Email sent successfully to ${recipients.length} recipients.`
     });
 
   } catch (error) {
-    console.error("================================");
-    console.error("EMAIL ERROR:");
-    console.error(error);
-    console.error("================================");
+    console.error("EMAIL ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: error.message || "Email sending failed",
+      message: error.message || "Email sending failed"
     });
   }
 });
 
-app.listen(5000, () => {
-  console.log("================================");
-  console.log("Backend running!");
-  console.log("http://localhost:5000");
-  console.log("================================");
-});
+// Local development only
+if (process.env.NODE_ENV !== "production") {
+  app.listen(5000, () => {
+    console.log("================================");
+    console.log("Backend running!");
+    console.log("http://localhost:5000");
+    console.log("================================");
+  });
+}
+
+module.exports = app;
